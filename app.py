@@ -7,7 +7,8 @@ from io import BytesIO
 import gspread
 import pandas as pd
 import streamlit as st
-from google.oauth2.service_account import Credentials
+from google.oauth2.credentials import Credentials
+from google.auth.transport.requests import Request
 from googleapiclient.discovery import build
 from openpyxl.utils import get_column_letter
 
@@ -148,42 +149,68 @@ def master_spreadsheet_id_optional():
     return str(value).strip() if value else ""
 
 
-@st.cache_resource(
-    show_spinner="Connecting to Google..."
-)
-def google_client():
+GOOGLE_SCOPES = [
+    "https://www.googleapis.com/auth/spreadsheets",
+    "https://www.googleapis.com/auth/drive",
+]
+
+
+@st.cache_resource(show_spinner="Connecting to Google...")
+def google_credentials():
+    """Build refreshable OAuth credentials for the owner's Gmail account.
+
+    Required Streamlit secrets:
+      [google_oauth]
+      client_id = "..."
+      client_secret = "..."
+      refresh_token = "..."
+    """
     try:
-        info = dict(
-            st.secrets["gcp_service_account"]
-        )
+        oauth = st.secrets["google_oauth"]
+        client_id = str(oauth["client_id"]).strip()
+        client_secret = str(oauth["client_secret"]).strip()
+        refresh_token = str(oauth["refresh_token"]).strip()
     except Exception:
         st.error(
-            "Missing [gcp_service_account] "
-            "in Streamlit secrets."
+            "Google OAuth is not configured. Add [google_oauth] with "
+            "client_id, client_secret and refresh_token to Streamlit secrets."
         )
         st.stop()
-    scopes = [
-        "https://www.googleapis.com/auth/spreadsheets",
-        "https://www.googleapis.com/auth/drive",
-    ]
-    creds = Credentials.from_service_account_info(
-        info, scopes=scopes
+
+    if not all((client_id, client_secret, refresh_token)):
+        st.error(
+            "Google OAuth secrets are incomplete. Check client_id, "
+            "client_secret and refresh_token in [google_oauth]."
+        )
+        st.stop()
+
+    info = {
+        "client_id": client_id,
+        "client_secret": client_secret,
+        "refresh_token": refresh_token,
+        "token_uri": "https://oauth2.googleapis.com/token",
+        "type": "authorized_user",
+    }
+    creds = Credentials.from_authorized_user_info(
+        info,
+        scopes=GOOGLE_SCOPES,
     )
-    return gspread.authorize(creds)
+    # Refresh now so configuration/consent problems are reported clearly.
+    if not creds.valid:
+        creds.refresh(Request())
+    return creds
+
+
+@st.cache_resource(show_spinner=False)
+def google_client():
+    return gspread.authorize(google_credentials())
 
 
 @st.cache_resource(show_spinner=False)
 def drive_service():
-    info = dict(st.secrets["gcp_service_account"])
-    scopes = [
-        "https://www.googleapis.com/auth/drive"
-    ]
-    creds = Credentials.from_service_account_info(
-        info, scopes=scopes
-    )
     return build(
         "drive", "v3",
-        credentials=creds,
+        credentials=google_credentials(),
         cache_discovery=False,
     )
 
