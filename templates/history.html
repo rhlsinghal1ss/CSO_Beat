@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Sale History &amp; Corrections</h1>
+
+{% if let Some(msg) = notice %}
+<div class="notice">{{ msg }}</div>
+{% endif %}
+{% if let Some(err) = error %}
+<div class="error">{{ err }}</div>
+{% endif %}
+
+<div class="card">
+    <form method="get" action="/history">
+        <div class="grid2">
+            <label>From date
+                <input type="date" name="start" value="{{ start }}">
+            </label>
+            <label>To date
+                <input type="date" name="end" value="{{ end }}">
+            </label>
+        </div>
+        <button type="submit">Load</button>
+    </form>
+</div>
+
+{% if sales.is_empty() %}
+<div class="warning">No sales found for this period.</div>
+{% else %}
+
+<div class="card" style="overflow-x:auto">
+    <table>
+        <thead>
+            <tr>
+                <th>Sale Date</th>
+                <th>Call Type</th>
+                <th>Beat</th>
+                <th>Outlet</th>
+                <th>Product</th>
+                <th>Qty</th>
+                <th>NIL Reason</th>
+                <th>Jump Call?</th>
+                <th>Sale ID</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for s in sales %}
+            <tr>
+                <td>{{ s.sale_date }}</td>
+                <td>{{ s.sale_type }}</td>
+                <td>{{ s.beat_name }}</td>
+                <td>{{ s.outlet_name }}</td>
+                <td>{{ s.product_name }}</td>
+                <td>{{ s.quantity }}</td>
+                <td>{{ s.nil_reason }}</td>
+                <td>{% if s.is_jump %}Yes{% else %}No{% endif %}</td>
+                <td>{{ s.sale_id }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="card">
+    <form method="get" action="/history">
+        <input type="hidden" name="start" value="{{ start }}">
+        <input type="hidden" name="end" value="{{ end }}">
+        <label>Select sale entry to correct
+            <select name="sid">
+                {% for s in sales %}
+                <option value="{{ s.sale_id }}"
+                    {% if selected_sid.as_deref() == Some(s.sale_id.as_str()) %}selected{% endif %}>
+                    {{ s.sale_id }} · {{ s.sale_date }} · {{ s.outlet_name }} · {{ s.sale_type }}
+                </option>
+                {% endfor %}
+            </select>
+        </label>
+        <button type="submit">Load entry</button>
+    </form>
+</div>
+
+{% if let Some(sel) = selected.as_ref() %}
+<p class="muted">
+    {{ sel.outlet_name }} · {{ sel.sale_date }} ·
+    {{ sel.beat_name }} · {{ sel.sale_type }} ·
+    Jump call: {% if sel.is_jump %}Yes{% else %}No{% endif %}
+</p>
+
+{% if selected_is_nil %}
+<div class="card">
+    <h2>NIL sale · Reason: {{ sel.nil_reason or "—" }}</h2>
+
+    <form method="post" action="/history/correct/nil">
+        <input type="hidden" name="sid" value="{{ sel.sale_id }}">
+        <input type="hidden" name="original_date" value="{{ sel.sale_date }}">
+        <label>Sale date
+            <input type="date" name="newdate" value="{{ sel.sale_date }}">
+        </label>
+        <label>Reason
+            <select name="reason">
+                {% for r in nil_reasons %}
+                <option>{{ r }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Details — required if “Other”
+            <input name="other">
+        </label>
+        <button type="submit">Save NIL correction</button>
+    </form>
+</div>
+{% else %}
+<div class="card">
+    <h2>Correct sale quantities</h2>
+
+    <form method="post" action="/history/correct/sale">
+        <input type="hidden" name="sid" value="{{ sel.sale_id }}">
+        <label>Sale date
+            <input type="date" name="newdate" value="{{ sel.sale_date }}">
+        </label>
+
+        <div class="grid2">
+            {% for q in old_quantities %}
+            <label>{{ q.product_name }}
+                <input type="number"
+                       name="qty_{{ q.product_id }}"
+                       min="0" step="1" value="{{ q.quantity }}">
+            </label>
+            {% endfor %}
+        </div>
+
+        <label>Reason for correction
+            <input name="reason" placeholder="Required" required>
+        </label>
+        <button type="submit">Save correction</button>
+    </form>
+</div>
+{% endif %}
+
+{% endif %}
+{% endif %}
+
+{% endblock %}

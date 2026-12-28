@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Beat Plan Management</h1>
+
+{% if let Some(msg) = notice %}
+<div class="notice">{{ msg }}</div>
+{% endif %}
+{% if let Some(err) = error %}
+<div class="error">{{ err }}</div>
+{% endif %}
+
+<div class="card">
+    <h2>➕ Add a new beat</h2>
+    <form method="post" action="/beats/add">
+        <label>Beat name
+            <input name="beat_name" required>
+        </label>
+        <div class="days">
+            <label><input type="checkbox" name="mon" value="Monday"> Monday</label>
+            <label><input type="checkbox" name="tue" value="Tuesday"> Tuesday</label>
+            <label><input type="checkbox" name="wed" value="Wednesday"> Wednesday</label>
+            <label><input type="checkbox" name="thu" value="Thursday"> Thursday</label>
+            <label><input type="checkbox" name="fri" value="Friday"> Friday</label>
+            <label><input type="checkbox" name="sat" value="Saturday"> Saturday</label>
+            <label><input type="checkbox" name="sun" value="Sunday"> Sunday</label>
+        </div>
+        <button type="submit">Add beat</button>
+    </form>
+</div>
+
+{% for b in beats %}
+<div class="card">
+    <h2>{{ b.beat.beat_name }} · {{ b.beat.beat_id }}</h2>
+    <p class="muted">{{ b.beat.beat_days }} · {{ b.beat.active }}</p>
+
+    <form method="post" action="/beats/{{ b.beat.beat_id }}/update">
+        <label>Beat name
+            <input name="beat_name" value="{{ b.beat.beat_name }}" required>
+        </label>
+        <div class="days">
+            <label><input type="checkbox" name="mon" value="Monday" {% if b.mon %}checked{% endif %}> Monday</label>
+            <label><input type="checkbox" name="tue" value="Tuesday" {% if b.tue %}checked{% endif %}> Tuesday</label>
+            <label><input type="checkbox" name="wed" value="Wednesday" {% if b.wed %}checked{% endif %}> Wednesday</label>
+            <label><input type="checkbox" name="thu" value="Thursday" {% if b.thu %}checked{% endif %}> Thursday</label>
+            <label><input type="checkbox" name="fri" value="Friday" {% if b.fri %}checked{% endif %}> Friday</label>
+            <label><input type="checkbox" name="sat" value="Saturday" {% if b.sat %}checked{% endif %}> Saturday</label>
+            <label><input type="checkbox" name="sun" value="Sunday" {% if b.sun %}checked{% endif %}> Sunday</label>
+        </div>
+        <button type="submit">Update beat</button>
+    </form>
+
+    <form method="post" action="/beats/{{ b.beat.beat_id }}/delete">
+        <button type="submit" class="danger">Delete beat</button>
+    </form>
+</div>
+{% endfor %}
+
+<hr>
+
+<h2>Outlet management</h2>
+
+{% if outlet_beats.is_empty() %}
+<div class="warning">Create a beat before adding outlets.</div>
+{% else %}
+<div class="card">
+    <h3>➕ Add outlet</h3>
+    <form method="post" action="/outlets/add">
+        <label>Beat
+            <select name="beat_id">
+                {% for b in outlet_beats %}
+                <option value="{{ b.beat_id }}">{{ b.beat_name }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Outlet name
+            <input name="outlet_name" required>
+        </label>
+        <label>Owner's name
+            <input name="owner_name">
+        </label>
+        <label>Mobile number
+            <input name="mobile">
+        </label>
+        <label>Address — optional
+            <input name="address">
+        </label>
+        <button type="submit">Add outlet</button>
+    </form>
+</div>
+{% endif %}
+
+{% for o in outlets %}
+<div class="card">
+    <h3>{{ o.outlet_name }} · {{ o.outlet_id }}</h3>
+    <form method="post" action="/outlets/{{ o.outlet_id }}/update">
+        <label>Beat
+            <select name="beat_id">
+                {% for b in outlet_beats %}
+                <option value="{{ b.beat_id }}"
+                    {% if b.beat_id == o.beat_id %}selected{% endif %}>
+                    {{ b.beat_name }}
+                </option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Outlet name
+            <input name="outlet_name" value="{{ o.outlet_name }}" required>
+        </label>
+        <label>Owner name
+            <input name="owner_name" value="{{ o.owner_name }}">
+        </label>
+        <label>Mobile
+            <input name="mobile" value="{{ o.mobile }}">
+        </label>
+        <label>Address
+            <input name="address" value="{{ o.address }}">
+        </label>
+        <label>Status
+            <select name="active">
+                <option value="Yes" {% if o.active == "Yes" %}selected{% endif %}>Yes</option>
+                <option value="No" {% if o.active == "No" %}selected{% endif %}>No</option>
+            </select>
+        </label>
+        <button type="submit">Save outlet</button>
+    </form>
+</div>
+{% endfor %}
+
+{% endblock %}

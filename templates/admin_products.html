@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Admin · Products</h1>
+
+{% if let Some(msg) = notice %}
+<div class="notice">{{ msg }}</div>
+{% endif %}
+{% if let Some(err) = error %}
+<div class="error">{{ err }}</div>
+{% endif %}
+
+<div class="card">
+    <h2>Add product</h2>
+    <form method="post" action="/admin/products">
+        <div class="grid2">
+            <label>Product ID
+                <input name="product_id" required>
+            </label>
+            <label>Product name
+                <input name="product_name" required>
+            </label>
+            <label>SKU
+                <input name="sku">
+            </label>
+            <label>Unit
+                <input name="unit" value="Bottle">
+            </label>
+            <label>Active
+                <select name="active">
+                    <option value="Yes" selected>Yes</option>
+                    <option value="No">No</option>
+                </select>
+            </label>
+        </div>
+        <button type="submit">Create product</button>
+    </form>
+</div>
+
+{% for p in products %}
+<div class="card">
+    <h2>{{ p.product_id }} · {{ p.product_name }}</h2>
+
+    <form method="post" action="/admin/products">
+        <input type="hidden" name="original_product_id" value="{{ p.product_id }}">
+
+        <div class="grid2">
+            <label>Product ID
+                <input name="product_id" value="{{ p.product_id }}" required>
+            </label>
+            <label>Product name
+                <input name="product_name" value="{{ p.product_name }}" required>
+            </label>
+            <label>SKU
+                <input name="sku" value="{{ p.sku }}">
+            </label>
+            <label>Unit
+                <input name="unit" value="{{ p.unit }}">
+            </label>
+            <label>Active
+                <select name="active">
+                    <option value="Yes" {% if p.active == "Yes" %}selected{% endif %}>Yes</option>
+                    <option value="No" {% if p.active == "No" %}selected{% endif %}>No</option>
+                </select>
+            </label>
+        </div>
+
+        <button type="submit">Update product</button>
+    </form>
+</div>
+{% endfor %}
+
+{% endblock %}

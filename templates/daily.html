@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Daily Beat-wise Sale</h1>
+
+{% if let Some(msg) = notice %}
+<div class="notice">{{ msg }}</div>
+{% endif %}
+{% if let Some(err) = error %}
+<div class="error">{{ err }}</div>
+{% endif %}
+
+<div class="card">
+    <form method="get" action="/daily">
+        <div class="grid2">
+            <label>Select beat
+                <select name="beat_id">
+                    {% for b in beats %}
+                    <option value="{{ b.beat_id }}"
+                        {% if beat_id.as_deref() == Some(b.beat_id.as_str()) %}selected{% endif %}>
+                        {{ b.beat_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </label>
+
+            <label>Select outlet
+                <select name="outlet_id">
+                    {% for o in outlets %}
+                    <option value="{{ o.outlet_id }}"
+                        {% if outlet_id.as_deref() == Some(o.outlet_id.as_str()) %}selected{% endif %}>
+                        {{ o.outlet_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </label>
+        </div>
+        <button type="submit">Load</button>
+    </form>
+</div>
+
+{% if beat_id.is_none() %}
+<div class="warning">No active beats found. Add your beat plan first.</div>
+{% else %}
+<p class="muted">
+    Owner: {{ owner_name or "—" }} · Mobile: {{ mobile or "—" }} ·
+    Date: {{ today }} · {{ weekday }}
+</p>
+
+{% if is_jump %}
+<div class="warning">
+    ⚠️ Jump call: this beat is scheduled on {{ scheduled_days or "—" }}, not {{ weekday }}.
+</div>
+{% endif %}
+
+<div class="card">
+    <h2>What happened at this outlet?</h2>
+
+    <h3>No Sale — NIL</h3>
+    <form method="post" action="/daily/nil">
+        <input type="hidden" name="beat_id" value="{{ beat_id.as_deref().unwrap_or_default() }}">
+        <input type="hidden" name="outlet_id" value="{{ outlet_id.as_deref().unwrap_or_default() }}">
+        <label>Reason for no sale
+            <select name="reason">
+                <option>Stock not available</option>
+                <option>Outlet closed</option>
+                <option>Owner not available</option>
+                <option>Credit issue</option>
+                <option>Wholesale supply</option>
+                <option>Any dispute</option>
+                <option>Other</option>
+            </select>
+        </label>
+        <label>Details — required if “Other”
+            <input name="other">
+        </label>
+        <button type="submit">Save NIL entry</button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>Enter quantity sold</h2>
+    <form method="post" action="/daily/review">
+        <input type="hidden" name="beat_id" value="{{ beat_id.as_deref().unwrap_or_default() }}">
+        <input type="hidden" name="outlet_id" value="{{ outlet_id.as_deref().unwrap_or_default() }}">
+
+        <div class="grid2">
+            {% for p in products %}
+            <label>{{ p.product_name }} — {{ p.unit }}
+                <input type="number"
+                       name="qty_{{ p.product_id }}"
+                       min="0" step="1" value="0">
+            </label>
+            {% endfor %}
+        </div>
+
+        <button type="submit">Review and save sale</button>
+    </form>
+</div>
+
+{% if let Some(d) = draft.as_ref() %}
+<div class="card">
+    <h2>Confirm sale</h2>
+    <p>
+        <strong>Outlet:</strong> {{ d.outlet_name }} ·
+        <strong>Beat:</strong> {{ d.beat_name }} ·
+        <strong>Date:</strong> {{ d.date }}
+    </p>
+
+    <table>
+        <thead>
+            <tr><th>Product</th><th>Quantity (Cases)</th></tr>
+        </thead>
+        <tbody>
+            {% for it in draft_items %}
+            <tr>
+                <td>{{ it.product_name }}</td>
+                <td>{{ it.quantity }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <form method="post" action="/daily/confirm" class="inline">
+        <button type="submit">Confirm and save</button>
+    </form>
+
+    <form method="post" action="/daily/cancel" class="inline">
+        <input type="hidden" name="beat_id" value="{{ d.beat_id }}">
+        <input type="hidden" name="outlet_id" value="{{ d.outlet_id }}">
+        <button type="submit">Cancel</button>
+    </form>
+</div>
+{% endif %}
+
+{% endif %}
+{% endblock %}

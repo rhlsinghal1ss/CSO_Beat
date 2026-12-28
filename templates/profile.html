@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>My Profile</h1>
+
+{% if let Some(msg) = notice %}
+<div class="notice">{{ msg }}</div>
+{% endif %}
+{% if let Some(err) = error %}
+<div class="error">{{ err }}</div>
+{% endif %}
+
+<div class="card">
+    <form method="post" action="/profile">
+        <label>CSO Name
+            <input name="name" value="{{ name }}" required>
+        </label>
+        <label>Mobile Number
+            <input name="mobile" value="{{ mobile }}">
+        </label>
+        <label>Address
+            <textarea name="address" rows="3">{{ address }}</textarea>
+        </label>
+        <label>Change password — leave blank to keep current
+            <input type="password" name="password" autocomplete="new-password">
+        </label>
+        <button type="submit">Save profile</button>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Admin · Users</h1>
+
+{% if let Some(msg) = notice %}
+<div class="notice">{{ msg }}</div>
+{% endif %}
+{% if let Some(err) = error %}
+<div class="error">{{ err }}</div>
+{% endif %}
+
+<div class="card">
+    <h2>Add user</h2>
+    <form method="post" action="/admin/users">
+        <div class="grid2">
+            <label>Username
+                <input name="username" required>
+            </label>
+            <label>Password
+                <input type="password" name="password" required>
+            </label>
+            <label>Role
+                <select name="role">
+                    <option value="Admin">Admin</option>
+                    <option value="CSO" selected>CSO</option>
+                </select>
+            </label>
+            <label>Name
+                <input name="name" required>
+            </label>
+            <label>Mobile
+                <input name="mobile">
+            </label>
+            <label>Address
+                <input name="address">
+            </label>
+            <label>Active
+                <select name="active">
+                    <option value="Yes" selected>Yes</option>
+                    <option value="No">No</option>
+                </select>
+            </label>
+        </div>
+        <button type="submit">Create user</button>
+    </form>
+</div>
+
+{% for u in users %}
+<div class="card">
+    <h2>{{ u.username }} · {{ u.role }}</h2>
+
+    <form method="post" action="/admin/users">
+        <input type="hidden" name="original_username" value="{{ u.username }}">
+
+        <div class="grid2">
+            <label>Username
+                <input name="username" value="{{ u.username }}" required>
+            </label>
+            <label>New password — leave blank to keep
+                <input type="password" name="password">
+            </label>
+            <label>Role
+                <select name="role">
+                    <option value="Admin" {% if u.role == "Admin" %}selected{% endif %}>Admin</option>
+                    <option value="CSO" {% if u.role == "CSO" %}selected{% endif %}>CSO</option>
+                </select>
+            </label>
+            <label>Name
+                <input name="name" value="{{ u.name }}" required>
+            </label>
+            <label>Mobile
+                <input name="mobile" value="{{ u.mobile }}">
+            </label>
+            <label>Address
+                <input name="address" value="{{ u.address }}">
+            </label>
+            <label>Active
+                <select name="active">
+                    <option value="Yes" {% if u.active == "Yes" %}selected{% endif %}>Yes</option>
+                    <option value="No" {% if u.active == "No" %}selected{% endif %}>No</option>
+                </select>
+            </label>
+        </div>
+
+        <button type="submit">Update user</button>
+    </form>
+</div>
+{% endfor %}
+
+{% endblock %}

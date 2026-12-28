@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card narrow">
+    <h1>🥤 G.R. Traders</h1>
+    <h2>Campa Beat Management System</h2>
+
+    {% if let Some(msg) = notice %}
+    <div class="notice">{{ msg }}</div>
+    {% endif %}
+    {% if let Some(err) = error %}
+    <div class="error">{{ err }}</div>
+    {% endif %}
+
+    <form method="post" action="/login">
+        <label>Username
+            <input name="username" autocomplete="username" required>
+        </label>
+        <label>Password
+            <input type="password" name="password" autocomplete="current-password" required>
+        </label>
+        <button type="submit">Sign in</button>
+    </form>
+
+    <p class="muted">
+        Default first-time login: admin / ChangeMe@123. Change the password immediately.
+    </p>
+</div>
+{% endblock %}
